@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  name       String
+  email      String   @unique
+  phone      String?
+  password   String
+  role       Role     @default(SOCIETY)
+  createdAt  DateTime @default(now())
+  kos        Kos[]    @relation("OwnerKos")
+  bookings   Booking[]
+  reviews    Review[]
+}
+
+model Kos {
+  id             Int      @id @default(autoincrement())
+  userId         Int
+  user           User     @relation(fields: [userId], references: [id], name: "OwnerKos")
+  name           String
+  address        String
+  price_per_month Int
+  gender         String
+  image_path     String?
+  facilities     Facility[]
+  bookings       Booking[]
+  reviews        Review[]
+  createdAt      DateTime @default(now())
+}
+
+model Facility {
+  id     Int    @id @default(autoincrement())
+  kosId  Int
+  kos    Kos    @relation(fields: [kosId], references: [id])
+  name   String
+}
+
+model Booking {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  kosId     Int
+  user      User     @relation(fields: [userId], references: [id])
+  kos       Kos      @relation(fields: [kosId], references: [id])
+  startDate DateTime
+  endDate   DateTime
+  status    BookingStatus @default(PENDING)
+  createdAt DateTime @default(now())
+}
+
+model Review {
+  id      Int    @id @default(autoincrement())
+  userId  Int
+  kosId   Int
+  review  String
+  user    User   @relation(fields: [userId], references: [id])
+  kos     Kos    @relation(fields: [kosId], references: [id])
+}
+
+enum Role {
+  OWNER
+  SOCIETY
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPT
+  REJECT
+}
