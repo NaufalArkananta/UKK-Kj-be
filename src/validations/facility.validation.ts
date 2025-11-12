@@ -1,12 +1,12 @@
 import Joi from 'joi';
 
-
-export const addFacilitySchema = Joi.object({
-kos_id: Joi.number().integer().required(),
-name: Joi.string().min(2).required()
+export const facilitySchema = Joi.object({
+  name: Joi.string().min(3).max(100).required(),
+  description: Joi.string().max(255).optional(),
+  kosId: Joi.string().required()
 });
 
-
-export const updateFacilitySchema = Joi.object({
-name: Joi.string().min(2).required()
+export const facilityUpdateSchema = Joi.object({
+  name: Joi.string().min(3).max(100).optional(),
+  description: Joi.string().max(255).optional(),
 });

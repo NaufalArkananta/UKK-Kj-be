@@ -3,73 +3,145 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id         Int      @id @default(autoincrement())
-  name       String
-  email      String   @unique
-  phone      String?
-  password   String
-  role       Role     @default(SOCIETY)
-  createdAt  DateTime @default(now())
-  kos        Kos[]    @relation("OwnerKos")
-  bookings   Booking[]
-  reviews    Review[]
-}
-
-model Kos {
-  id             Int      @id @default(autoincrement())
-  userId         Int
-  user           User     @relation(fields: [userId], references: [id], name: "OwnerKos")
-  name           String
-  address        String
-  price_per_month Int
-  gender         String
-  image_path     String?
-  facilities     Facility[]
-  bookings       Booking[]
-  reviews        Review[]
-  createdAt      DateTime @default(now())
-}
-
-model Facility {
-  id     Int    @id @default(autoincrement())
-  kosId  Int
-  kos    Kos    @relation(fields: [kosId], references: [id])
-  name   String
-}
-
-model Booking {
-  id        Int      @id @default(autoincrement())
-  userId    Int
-  kosId     Int
-  user      User     @relation(fields: [userId], references: [id])
-  kos       Kos      @relation(fields: [kosId], references: [id])
-  startDate DateTime
-  endDate   DateTime
-  status    BookingStatus @default(PENDING)
-  createdAt DateTime @default(now())
-}
-
-model Review {
-  id      Int    @id @default(autoincrement())
-  userId  Int
-  kosId   Int
-  review  String
-  user    User   @relation(fields: [userId], references: [id])
-  kos     Kos    @relation(fields: [kosId], references: [id])
-}
-
+// ===========================
+// ENUMS
+// ===========================
 enum Role {
-  OWNER
   SOCIETY
+  OWNER
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  MIXED
 }
 
 enum BookingStatus {
   PENDING
-  ACCEPT
-  REJECT
+  ACCEPTED
+  REJECTED
+  CANCELED
+}
+
+// ===========================
+// MODEL: USER
+// ===========================
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  password     String
+  phone        String?
+  role         Role       @default(SOCIETY)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  // Relations
+  kos          Kos[]      @relation("OwnerKos") // Jika role = OWNER
+  bookings     Booking[]
+  reviews      Review[]
+  replies      Reply[]
+}
+
+// ===========================
+// MODEL: KOS
+// ===========================
+model Kos {
+  id             String       @id @default(cuid())
+  name           String
+  address        String
+  description    String?
+  pricePerMonth  Int
+  genderType     Gender
+  isAvailable    Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  // Relations
+  ownerId        String
+  owner          User         @relation("OwnerKos", fields: [ownerId], references: [id], onDelete: Cascade)
+  facilities     Facility[]
+  bookings       Booking[]
+  reviews        Review[]
+  images         KosImage[]
+}
+
+// ===========================
+// MODEL: KOS IMAGE
+// ===========================
+model KosImage {
+  id        String   @id @default(cuid())
+  url       String
+  kosId     String
+  kos       Kos      @relation(fields: [kosId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+// ===========================
+// MODEL: FACILITY
+// ===========================
+model Facility {
+  id        String     @id @default(cuid())
+  name      String
+  description String?
+  kosId     String
+  kos       Kos        @relation(fields: [kosId], references: [id], onDelete: Cascade)
+}
+
+// ===========================
+// MODEL: BOOKING
+// ===========================
+model Booking {
+  id          String        @id @default(cuid())
+  bookingDate DateTime      @default(now())
+  startDate   DateTime
+  endDate     DateTime
+  status      BookingStatus @default(PENDING)
+
+  // Relations
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  kosId       String
+  kos         Kos           @relation(fields: [kosId], references: [id], onDelete: Cascade)
+
+  receiptUrl  String?
+}
+
+// ===========================
+// MODEL: REVIEW
+// ===========================
+model Review {
+  id         String     @id @default(cuid())
+  comment    String
+  rating     Int?
+  createdAt  DateTime   @default(now())
+
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  kosId      String
+  kos        Kos        @relation(fields: [kosId], references: [id], onDelete: Cascade)
+
+  replies    Reply[]
+}
+
+// ===========================
+// MODEL: REPLY
+// ===========================
+model Reply {
+  id         String     @id @default(cuid())
+  message    String
+  createdAt  DateTime   @default(now())
+
+  reviewId   String
+  review     Review     @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  ownerId    String
+  owner      User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 }

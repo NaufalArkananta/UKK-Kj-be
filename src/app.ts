@@ -1,12 +1,21 @@
-import express, { json, urlencoded } from 'express';
-import routes from './routes/index';
+import express from "express";
+import dotenv from "dotenv";
+import authRoutes from "./routes/auth.routes";
+import ownerRoutes from "./routes/owner.routes";
+import kosRoutes from "./routes/kos.routes";
+import facilityRoutes from "./routes/facility.routes";
+import reviewRoutes from "./routes/review.routes";
+
+dotenv.config();
 
 const app = express();
-app.use(json());
-app.use(urlencoded({ extended: true }));
+app.use(express.json());
 
-app.use('/api', routes);
-
-app.get('/', (req, res) => res.json({ ok: true }));
+// Routes
+app.use("/api/auth", authRoutes);
+app.use("/api/owner", ownerRoutes);
+app.use("/api/user", kosRoutes);
+app.use("/api/user", facilityRoutes);
+app.use("/api/user", reviewRoutes);
 
 export default app;
